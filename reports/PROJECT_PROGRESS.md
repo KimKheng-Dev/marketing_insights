@@ -6,7 +6,8 @@
 - Task 2 (EDA) is complete in the same notebook, Sections 2.1-2.5. The analysis cells have saved outputs, and the final notebook section contains eight Key Insights with recommended actions.
 - Task 3 (Customer Segmentation) is complete in `notebooks/marketing_insights.ipynb`, Sections 3.1-3.6. The RFM and K-Means cells have saved outputs, and the RFM revenue totals reconcile to the Task 1 invoice total.
 - Task 4 (Customer Lifetime Value Classification) is complete in the same notebook, Sections 4.1-4.5. The notebook was rerun after adding a majority-class baseline to the model comparison.
-- Next: Task 5 (Next Purchase Day Classification). Update the final report template after Tasks 3-5 so it reflects the complete analysis.
+- Task 5 (Next Purchase Day Classification) is complete in `notebooks/marketing_insights.ipynb`, Sections 5.1-5.6. The eligibility, target, feature-table, split, and model cells have saved outputs; model results and the campaign-timing recommendation are documented.
+- Remaining: Update `reports/marketing_insights_summary.md` with verified Tasks 3-5 results, then run and inspect the full notebook from top to bottom.
 
 ## Task 1 results and decisions
 
@@ -47,6 +48,17 @@
 - **Per-class performance:** Random Forest precision/recall/F1 were 0.759/0.790/0.774 for Low, 0.333/0.318/0.326 for Medium, and 0.395/0.341/0.366 for High. Logistic Regression had higher Medium and High recall (0.523 and 0.500) but low precision (0.217 and 0.286), meaning more false positives. The minority-class results are weak and should be considered alongside the confusion matrices, not hidden by accuracy.
 - **Feature interpretation and recommendation:** Random Forest's largest importances were Early Recency (0.213), Early Average Order Value (0.205), Early Coupon Use Rate (0.174), and Early Frequency (0.160). In Logistic Regression, category variety (0.225), average order value (0.179), and frequency (0.114) had the strongest positive coefficients for the High class. These are model associations, not causal effects. Use predictions only to prioritize exploratory campaign tests; do not treat the labels as reliable individual value judgments or automate high-value targeting from these results.
 - **Limitations:** The model uses a single 2019 feature/target window and one stratified random holdout, so it has no validation on a later cohort. The four-month revenue target is affected by the unresolved used-coupon 0% fallback; this can affect both target revenue and early average-order-value features. The initial customer cohort excludes people whose first observed purchase was after August.
+
+## Task 5 results and decisions
+
+- **Eligibility:** From 1,468 customers with observed purchase dates, 734 had at least two distinct calendar purchase dates and qualified as repeat customers; 734 with one date were excluded. Multiple transactions on one date count as one purchase date.
+- **Target and boundaries:** For each repeat customer, average the day gaps between consecutive distinct purchase dates. The documented non-overlapping classes are `(0, 30]`, `(30, 60]`, `(60, 90]`, and `>90` days; exactly 30, 60, or 90 days goes in the class ending at that boundary. The 734 average-gap targets have mean 64.93 days, median 50.79, and range 1-351 days.
+- **Class balance:** 0-30 days: 237 (32.3%); 30-60 days: 184 (25.1%); 60-90 days: 131 (17.8%); 90+ days: 182 (24.8%).
+- **Features and table checks:** Features are 2019 Recency as of 1 Jan 2020, distinct transaction frequency, Monetary, average order value, category variety, item-row-weighted coupon-use rate, gender, and location. Tenure is omitted because its measurement date is unspecified. The model table has 734 rows, 734 unique customers, no duplicate IDs, missing labels, or missing predictor values, and no gap-derived predictors. `CustomerID` is an identifier only.
+- **Split and preprocessing:** Stratified 75/25 split with `random_state=42`: 550 training and 184 test customers. The test class counts are 59, 46, 33, and 46 in the four interval classes. Numeric features are median-imputed and standardized; categorical features are most-frequent-imputed and one-hot encoded within each model pipeline, fitted on training data only.
+- **Model comparison:** On the held-out test set, Logistic Regression scored 42.4% accuracy, 0.404 macro F1, and 0.411 weighted F1. Random Forest scored 35.9%, 0.333, and 0.351. The majority-class baseline scored 32.1%, 0.121, and 0.156. Logistic Regression performed best overall; both trained models exceeded the baseline on accuracy and macro F1.
+- **Per-class performance:** Logistic Regression precision/recall/F1 were 0.510/0.441/0.473 for 0-30 days, 0.370/0.217/0.274 for 30-60, 0.375/0.364/0.369 for 60-90, and 0.405/0.652/0.500 for 90+ days. Random Forest's corresponding F1 scores were 0.450, 0.241, 0.194, and 0.446. Confusion matrices are saved in the notebook.
+- **Recommendation and limitations:** Use Logistic Regression only to inform exploratory reminder-timing tests with a control group; do not automate individual send dates. Features and labels both summarize 2019, so this is historical association, not a time-valid campaign forecast. The one-year window truncates some purchase histories, and results use one stratified random holdout; 60-90-day metrics are based on 33 test customers.
 
 ## Remaining notes
 
