@@ -5,7 +5,8 @@
 - Task 1 is complete in `notebooks/marketing_insights.ipynb`, Sections 1-5. Its code cells were run with the project `.venv`, and the notebook JSON is valid.
 - Task 2 (EDA) is complete in the same notebook, Sections 2.1-2.5. The analysis cells have saved outputs, and the final notebook section contains eight Key Insights with recommended actions.
 - Task 3 (Customer Segmentation) is complete in `notebooks/marketing_insights.ipynb`, Sections 3.1-3.6. The RFM and K-Means cells have saved outputs, and the RFM revenue totals reconcile to the Task 1 invoice total.
-- Next: Task 4 (Customer Lifetime Value Classification). Update the final report template after Tasks 3-5 so it reflects the complete analysis.
+- Task 4 (Customer Lifetime Value Classification) is complete in the same notebook, Sections 4.1-4.5. The notebook was rerun after adding a majority-class baseline to the model comparison.
+- Next: Task 5 (Next Purchase Day Classification). Update the final report template after Tasks 3-5 so it reflects the complete analysis.
 
 ## Task 1 results and decisions
 
@@ -35,6 +36,17 @@
 - **K-Means profiles:** Four clusters cover all 1,468 customers. Cluster 0 has 434 customers, recent activity and the highest average Monetary ($7,996), contributing 69% of revenue. Cluster 1 has 435 customers with average Monetary $1,421 and 12% of revenue. Cluster 2 has 372 customers, the highest average Recency (267 days), average Monetary $2,513, and 18% of revenue. Cluster 3 has 227 customers, average Frequency 1.85 and average Monetary $168, contributing about 1% of revenue.
 - **Comparison and recommendation:** 88.9% of Premium customers fall in cluster 0; 53.6% of Standard customers fall in cluster 3. Silver is concentrated in clusters 1 and 2 (55.5% and 40.9%); Gold is spread across clusters 1, 2, and 0 (47.9%, 30.9%, and 21.1%). Use transparent RFM tiers as the primary marketing segmentation and K-Means profiles to refine offers and timing within tiers.
 - Revenue profiles reconcile to the Task 1 total of $5,061,245.82. This total includes the documented 0% fallback for unresolved used-coupon rows and may overstate revenue.
+
+## Task 4 results and decisions
+
+- **Target and cohort:** Use January-August 2019 customer behavior to predict September-December 2019 revenue. This is a four-month value proxy, not true lifetime value. Include customers with at least one purchase by 1 September; customers without a later-period purchase have $0 target revenue. The resulting cohort has 1,129 unique customers, with no duplicate rows or missing gender/location after joining customer attributes.
+- **Features and leakage controls:** Early-period features are distinct transaction frequency, category variety, days since last purchase at the 1 September cutoff, average order value, and the share of item rows marked `Used` for coupons, plus gender and location. `CustomerID` and target-period revenue are excluded from model predictors. The coupon rate is item-row weighted, not order weighted. Tenure was omitted because its measurement date was unspecified.
+- **Value classes:** Low = $0 target-period revenue; among positive-revenue customers, Medium is at or below the positive-revenue median and High is above it. The median is $2,007.79. Class counts are Low 780 (69.1%), Medium 175 (15.5%), and High 174 (15.4%).
+- **Split and preprocessing:** Stratified 75/25 split with `random_state=42`: 846 training and 283 test customers. Numeric values are median-imputed and standardized; gender and location are most-frequent-imputed and one-hot encoded. Preprocessing is fit on training data only, producing 12 model features. Both classifiers use balanced class weights.
+- **Model comparison:** On the held-out test set, Logistic Regression scored 43.1% accuracy, 0.397 macro F1, and 0.464 weighted F1. Random Forest scored 64.7% accuracy, 0.488 macro F1, and 0.641 weighted F1. An always-Low baseline scored 68.9% accuracy, 0.272 macro F1, and 0.562 weighted F1. Random Forest improves macro and weighted F1 over the baseline, but not accuracy.
+- **Per-class performance:** Random Forest precision/recall/F1 were 0.759/0.790/0.774 for Low, 0.333/0.318/0.326 for Medium, and 0.395/0.341/0.366 for High. Logistic Regression had higher Medium and High recall (0.523 and 0.500) but low precision (0.217 and 0.286), meaning more false positives. The minority-class results are weak and should be considered alongside the confusion matrices, not hidden by accuracy.
+- **Feature interpretation and recommendation:** Random Forest's largest importances were Early Recency (0.213), Early Average Order Value (0.205), Early Coupon Use Rate (0.174), and Early Frequency (0.160). In Logistic Regression, category variety (0.225), average order value (0.179), and frequency (0.114) had the strongest positive coefficients for the High class. These are model associations, not causal effects. Use predictions only to prioritize exploratory campaign tests; do not treat the labels as reliable individual value judgments or automate high-value targeting from these results.
+- **Limitations:** The model uses a single 2019 feature/target window and one stratified random holdout, so it has no validation on a later cohort. The four-month revenue target is affected by the unresolved used-coupon 0% fallback; this can affect both target revenue and early average-order-value features. The initial customer cohort excludes people whose first observed purchase was after August.
 
 ## Remaining notes
 
